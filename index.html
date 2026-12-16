@@ -846,7 +846,7 @@ let dangGui = false;
 function veGui() { const o = $("#guiTt"); if (!o || !GUI_VE || S.ma === "KHACH") return;
   o.innerHTML = dangGui ? "📡 Đang gửi cho cô…" : (DB.cho || []).length ? '📡 Chưa gửi được. Em bật mạng rồi bấm nút này.<br><button class="nut nho" onclick="gui()">📤 Gửi lại</button>' : "✅ Đã gửi kết quả cho cô"; }
 async function gui() { if (!GUI_VE || dangGui || !(DB.cho || []).length) return; dangGui = true; veGui();
-  try { while ((DB.cho || []).length) { const r = await fetch(GUI_VE, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(DB.cho[0]) }); const j = await r.json(); if (!j.ok && !j.bo) break; DB.cho.shift(); luu(); } } catch (e) {}
+  try { for (const b of (DB.cho || []).slice()) { const r = await fetch(GUI_VE, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(b) }); const j = await r.json(); if (j.ok || (j.bo && b.loai !== "luyen")) { DB.cho.splice(DB.cho.indexOf(b), 1); luu(); } } } catch (e) {}
   dangGui = false; veGui(); }
 window.gui = gui; window.addEventListener("online", () => gui());
 
@@ -869,9 +869,16 @@ A.luyen = function (k) { if (S.khoa) return; const c = CUR.c; const el = documen
     ghi({ loai: "luyen", tram: c.bai, cau: c.so, kieu: "tn", sai: CUR.sai, goiy: CUR.sai >= 2 ? 1 : 0, dung1: CUR.sai === 0 ? 1 : 0, giay });
     $("#pho").innerHTML = '<div class="nd ok">' + cheer() + '</div><div class="sao">' + "⭐".repeat(saoTu(CUR.sai)) + '</div><button class="nut xanh" onclick="go(\'luyen&i=' + (CUR.i + 1) + '\')">➡️ Tiếp</button>'; noi(cheer()); }
   else { CUR.sai++; el.classList.add("sai", "mo"); oops(); if (CUR.sai >= 2) { document.querySelector('.o-chon[data-k="' + c.dung + '"]').classList.add("goiy"); noi(UI.goiy); } else noi(UI.sai); } };
+/* Chuỗi đúng-ngay-lần-đầu của lần làm gần nhất; câu chưa làm = "?" */
+function kqLuyen(d) { const L = d.log.filter((x) => x.loai === "luyen"); return LUYEN.map((c) => { let r = null; for (let k = L.length - 1; k >= 0; k--) if (L[k].cau === c.so && L[k].tram === c.bai) { r = L[k]; break; } return r ? (r.dung1 ? "1" : "0") : "?"; }).join(""); }
+/* Gửi bù: bài Luyện đề làm xong từ trước (chưa về bảng) được gửi khi mở lại app */
+function buLuyen() { if (!GUI_VE || CHUP) return; let them = false;
+  for (const k in DB.hs) { const d = DB.hs[k]; const [lop, ma] = tach(k); if (!lop) continue; const kq = kqLuyen(d); if (kq.indexOf("?") >= 0 || d.luyenGui === kq) continue;
+    (DB.cho = DB.cho || []).push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), loai: "luyen", lop, ma, kq }); d.luyenGui = kq; them = true; }
+  if (them) luu(); }
 function vLuyenXong() { const d = hsd(S.ma); const L = d.log.filter((x) => x.loai === "luyen"); const g = new Set(L.filter((x) => x.dung1).map((x) => x.cau + "-" + x.tram)).size;
-  const kqL = LUYEN.map((c) => { let r = null; for (let k = L.length - 1; k >= 0; k--) if (L[k].cau === c.so && L[k].tram === c.bai) { r = L[k]; break; } return r ? (r.dung1 ? "1" : "0") : "?"; }).join("");
-  const [lopL, maL] = tach(S.ma); if (GUI_VE && lopL && !CHUP && kqL.indexOf("?") < 0) { (DB.cho = DB.cho || []).push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), loai: "luyen", lop: lopL, ma: maL, kq: kqL }); luu(); }
+  const kqL = kqLuyen(d);
+  const [lopL, maL] = tach(S.ma); if (GUI_VE && lopL && !CHUP && kqL.indexOf("?") < 0) { (DB.cho = DB.cho || []).push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), loai: "luyen", lop: lopL, ma: maL, kq: kqL }); d.luyenGui = kqL; luu(); }
   trang(dau("📝 Luyện đề xong") + '<div class="chuc-mung">' + mascot(1, "vui") + '<div class="tieu-de-lon">Em giỏi lắm!</div><div class="phu-de">Em đã làm hết 32 câu.</div></div><div class="phu-de"><button class="nut" onclick="go(\'ban-do\')">🗺️ Về bản đồ</button></div><div class="phu-de" id="guiTt"></div>', "#ffb703");
   veGui(); gui();
   setTimeout(() => { fanfare(); bayGiay(50); noi(UI.luyenXong); }, 300); }
@@ -933,6 +940,6 @@ A.xoa = function () { if (confirm("Xoá HẾT dữ liệu các em trên máy nà
 
 /* ---------- Khởi động ---------- */
 window.A = A; window.go = go; window.noi = noi;
-document.addEventListener("DOMContentLoaded", () => { document.body.classList.toggle("em", !!DB.cfg.em); route(); gui(); layDot(); });
+document.addEventListener("DOMContentLoaded", () => { document.body.classList.toggle("em", !!DB.cfg.em); route(); buLuyen(); gui(); layDot(); });
 </script>
 </body></html>
