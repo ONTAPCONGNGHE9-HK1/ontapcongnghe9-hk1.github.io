@@ -870,7 +870,10 @@ A.luyen = function (k) { if (S.khoa) return; const c = CUR.c; const el = documen
     $("#pho").innerHTML = '<div class="nd ok">' + cheer() + '</div><div class="sao">' + "⭐".repeat(saoTu(CUR.sai)) + '</div><button class="nut xanh" onclick="go(\'luyen&i=' + (CUR.i + 1) + '\')">➡️ Tiếp</button>'; noi(cheer()); }
   else { CUR.sai++; el.classList.add("sai", "mo"); oops(); if (CUR.sai >= 2) { document.querySelector('.o-chon[data-k="' + c.dung + '"]').classList.add("goiy"); noi(UI.goiy); } else noi(UI.sai); } };
 function vLuyenXong() { const d = hsd(S.ma); const L = d.log.filter((x) => x.loai === "luyen"); const g = new Set(L.filter((x) => x.dung1).map((x) => x.cau + "-" + x.tram)).size;
-  trang(dau("📝 Luyện đề xong") + '<div class="chuc-mung">' + mascot(1, "vui") + '<div class="tieu-de-lon">Em giỏi lắm!</div><div class="phu-de">Em đã làm hết 32 câu.</div></div><div class="phu-de"><button class="nut" onclick="go(\'ban-do\')">🗺️ Về bản đồ</button></div>', "#ffb703");
+  const kqL = LUYEN.map((c) => { let r = null; for (let k = L.length - 1; k >= 0; k--) if (L[k].cau === c.so && L[k].tram === c.bai) { r = L[k]; break; } return r ? (r.dung1 ? "1" : "0") : "?"; }).join("");
+  const [lopL, maL] = tach(S.ma); if (GUI_VE && lopL && !CHUP && kqL.indexOf("?") < 0) { (DB.cho = DB.cho || []).push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), loai: "luyen", lop: lopL, ma: maL, kq: kqL }); luu(); }
+  trang(dau("📝 Luyện đề xong") + '<div class="chuc-mung">' + mascot(1, "vui") + '<div class="tieu-de-lon">Em giỏi lắm!</div><div class="phu-de">Em đã làm hết 32 câu.</div></div><div class="phu-de"><button class="nut" onclick="go(\'ban-do\')">🗺️ Về bản đồ</button></div><div class="phu-de" id="guiTt"></div>', "#ffb703");
+  veGui(); gui();
   setTimeout(() => { fanfare(); bayGiay(50); noi(UI.luyenXong); }, 300); }
 
 /* ---------- Bảng của cô ---------- */
